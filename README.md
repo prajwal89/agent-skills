@@ -107,6 +107,17 @@ Each skill is self-contained. To add one, create `skills/<name>/SKILL.md` with
 `name` and `description` frontmatter, keep every path it needs inside that
 directory, and add a row to the table above.
 
+## Versioning and updates
+
+Changes land on `main`, and each project pins the commit it has in `skills-lock.json`.
+Tags such as `v1.0.0` mark update-worthy points for readers and release notes. The CLI
+installs by commit, not by tag, so a consumer moves forward with
+`npx skills update <skill> -y` and moves back by restoring an older lockfile entry and
+running `npx skills install`.
+
+See [CHANGELOG.md](CHANGELOG.md) before updating. A change to a skill's `description`
+frontmatter changes when agents invoke it, so it is called out there.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
