@@ -36,7 +36,7 @@ write_adr() {
     printf '# %s. %s\n\n' "$num" "$title"
     printf -- '- **Status:** %s\n' "$status"
     printf -- '- **Date:** 2026-01-01\n'
-    printf -- '- **Related:** `src/example.js`\n'
+    printf -- '- **Related:** src/example.js\n'
     printf '\n## Context\n\nContext.\n\n## Decision\n\nDecision.\n\n## Consequences\n\nConsequences.\n'
   } > "$path"
 }
