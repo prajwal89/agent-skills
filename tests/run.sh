@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fixture tests for adr-lint.sh and bootstrap.sh.
+# Fixture tests for the ADR and planning skills.
 #
 # Usage:
 #   bash tests/run.sh
@@ -10,6 +10,9 @@ set -eu
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 LINT="$ROOT/skills/architecture-decision-records/scripts/adr-lint.sh"
 BOOTSTRAP="$ROOT/skills/architecture-decision-records/scripts/bootstrap.sh"
+PLAN_LINT="$ROOT/skills/planning/scripts/plan-lint.sh"
+PLAN_LIST="$ROOT/skills/planning/scripts/plan-list.sh"
+PLAN_BOOTSTRAP="$ROOT/skills/planning/scripts/bootstrap.sh"
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 
@@ -77,6 +80,120 @@ check() {
   fi
   ok "$name"
 }
+
+# write_plan <dir> <number> <slug> <title> <status> <ticked> <total>
+write_plan() {
+  local dir=$1
+  local num=$2
+  local slug=$3
+  local title=$4
+  local status=${5:-proposed}
+  local ticked=${6:-0}
+  local total=${7:-2}
+  local folder="$dir/$num-$slug"
+  local i
+  mkdir -p "$folder"
+  {
+    printf -- '---\n'
+    printf 'title: "%s"\n' "$title"
+    printf 'description: "Example plan."\n'
+    printf 'plan: "%s"\n' "$num"
+    printf 'status: %s\n' "$status"
+    printf 'created: 2026-01-01\n'
+    printf 'updated: 2026-01-01\n'
+    printf -- '---\n\n'
+    printf '# %s\n\nOutcome.\n\n' "$title"
+    printf '## At a glance\n\n| | |\n|---|---|\n| **Now** | Start |\n| **Next action** | Do it |\n| **Waiting on** | Nothing |\n| **Do not combine** | Nothing |\n| **Read first** | [01-phase.md](./01-phase.md) |\n\n'
+    printf '## How to use this plan\n\nRead it.\n\n'
+    printf '## Progress\n\n**%s of %s phases complete.** Last verified 2026-01-01.\n\n' "$ticked" "$total"
+    i=0
+    while [ "$i" -lt "$ticked" ]; do
+      printf -- '- [x] Phase %s. Done\n' "$i"
+      i=$((i + 1))
+    done
+    while [ "$i" -lt "$total" ]; do
+      printf -- '- [ ] Phase %s. Open\n' "$i"
+      i=$((i + 1))
+    done
+    printf '\n## Plan map\n\n| File | Contents |\n| --- | --- |\n| [01-phase.md](./01-phase.md) | Phase one |\n\n'
+    printf '## Decisions locked\n\n- None.\n\n'
+    printf '## Related\n\n- None.\n\n'
+    printf '## Change log\n\n| Date | Change |\n| --- | --- |\n| 2026-01-01 | Plan created. |\n'
+  } > "$folder/README.md"
+  {
+    printf '# 1. Phase one\n\n'
+    printf -- '- **Parent plan:** [README.md](./README.md)\n'
+    printf -- '- **Sections:** 1.1\n'
+    printf -- '- **Does:** Do the work.\n'
+    printf -- '- **Gate:** none\n\n---\n\n## 1.1 Task\n\n- [ ] Do it.\n'
+  } > "$folder/01-phase.md"
+}
+
+# write_plan_index <dir> <row>...
+write_plan_index() {
+  local dir=$1
+  shift
+  local row
+  {
+    printf '# Implementation plans\n\n'
+    printf '| Number | Plan | Status | Updated | Progress |\n'
+    printf '| --- | --- | --- | --- | --- |\n'
+    for row in "$@"; do
+      printf '%s\n' "$row"
+    done
+  } > "$dir/README.md"
+}
+
+# check_plan <name> <expected exit> <expected text> <plans dir>
+check_plan() {
+  name=$1
+  want=$2
+  needle=$3
+  dir=$4
+  if out=$(bash "$PLAN_LINT" "$dir" 2>&1); then
+    code=0
+  else
+    code=$?
+  fi
+  if [ "$code" -ne "$want" ]; then
+    bad "$name (exit $code, wanted $want)"
+    printf '%s\n' "$out" | sed 's/^/     /'
+    return
+  fi
+  if [ -n "$needle" ] && ! printf '%s' "$out" | grep -qF "$needle"; then
+    bad "$name (output missing: $needle)"
+    printf '%s\n' "$out" | sed 's/^/     /'
+    return
+  fi
+  ok "$name"
+}
+
+# check_list <name> <expected exit> <expected text> <plans dir> [options]
+check_list() {
+  name=$1
+  want=$2
+  needle=$3
+  dir=$4
+  shift 4
+  if out=$(bash "$PLAN_LIST" "$dir" "$@" 2>&1); then
+    code=0
+  else
+    code=$?
+  fi
+  if [ "$code" -ne "$want" ]; then
+    bad "$name (exit $code, wanted $want)"
+    printf '%s\n' "$out" | sed 's/^/     /'
+    return
+  fi
+  if [ -n "$needle" ] && ! printf '%s' "$out" | grep -qF "$needle"; then
+    bad "$name (output missing: $needle)"
+    printf '%s\n' "$out" | sed 's/^/     /'
+    return
+  fi
+  ok "$name"
+}
+
+# ADR fixtures.
 
 # 1. A valid set passes.
 valid="$WORK/valid"
@@ -162,6 +279,122 @@ if [ -f "$custom/docs/adr/README.md" ] && [ -f "$custom/docs/adr/0001-record-arc
 else
   bad "bootstrap honours a custom directory"
 fi
+
+# Planning fixtures.
+
+# 10. A valid plan set passes.
+plans="$WORK/plans"
+mkdir -p "$plans"
+write_plan "$plans" 000 example "Example plan" proposed 0 2
+write_plan_index "$plans" "| [000](./000-example/README.md) | Example plan | proposed | 2026-01-01 | 0 of 2 phases |"
+check_plan "valid plan set passes" 0 "OK" "$plans"
+
+# 11. A plan with no registry row fails.
+norow="$WORK/plans-norow"
+mkdir -p "$norow"
+write_plan "$norow" 000 example "Example plan"
+write_plan_index "$norow"
+check_plan "missing plan registry row fails" 1 "no registry row" "$norow"
+
+# 12. A registry status that disagrees with the plan fails.
+regstatus="$WORK/plans-regstatus"
+mkdir -p "$regstatus"
+write_plan "$regstatus" 000 example "Example plan" proposed 0 2
+write_plan_index "$regstatus" "| [000](./000-example/README.md) | Example plan | active | 2026-01-01 | 0 of 2 phases |"
+check_plan "plan registry status mismatch fails" 1 "does not match plan" "$regstatus"
+
+# 13. A registry progress that disagrees with the plan fails.
+regprogress="$WORK/plans-regprogress"
+mkdir -p "$regprogress"
+write_plan "$regprogress" 000 example "Example plan" proposed 0 2
+write_plan_index "$regprogress" "| [000](./000-example/README.md) | Example plan | proposed | 2026-01-01 | 1 of 2 phases |"
+check_plan "plan registry progress mismatch fails" 1 "registry progress" "$regprogress"
+
+# 14. A chapter that is not linked from the README fails.
+unlinked="$WORK/plans-unlinked"
+mkdir -p "$unlinked"
+write_plan "$unlinked" 000 example "Example plan"
+printf '# 2. Extra\n\n- **Parent plan:** [README.md](./README.md)\n' > "$unlinked/000-example/02-extra.md"
+write_plan_index "$unlinked" "| [000](./000-example/README.md) | Example plan | proposed | 2026-01-01 | 0 of 2 phases |"
+check_plan "unlinked plan chapter fails" 1 "is not linked from the README" "$unlinked"
+
+# 15. A proposed plan with a ticked phase fails.
+ticked="$WORK/plans-ticked"
+mkdir -p "$ticked"
+write_plan "$ticked" 000 example "Example plan" proposed 1 2
+write_plan_index "$ticked" "| [000](./000-example/README.md) | Example plan | proposed | 2026-01-01 | 1 of 2 phases |"
+check_plan "proposed plan with ticked phase fails" 1 "use active" "$ticked"
+
+# 16. A complete plan with an open phase fails.
+plancomplete="$WORK/plans-complete"
+mkdir -p "$plancomplete"
+write_plan "$plancomplete" 000 example "Example plan" complete 1 2
+write_plan_index "$plancomplete" "| [000](./000-example/README.md) | Example plan | complete | 2026-01-01 | 1 of 2 phases |"
+check_plan "complete plan with open phase fails" 1 "status is complete" "$plancomplete"
+
+# 17. A superseded plan without a successor fails.
+plansuperseded="$WORK/plans-superseded"
+mkdir -p "$plansuperseded"
+write_plan "$plansuperseded" 000 example "Old plan" superseded 0 2
+write_plan_index "$plansuperseded" "| [000](./000-example/README.md) | Old plan | superseded | 2026-01-01 | 0 of 2 phases |"
+check_plan "superseded plan without successor fails" 1 "superseded_by is empty" "$plansuperseded"
+
+# 18. A number gap warns but does not fail.
+plangap="$WORK/plans-gap"
+mkdir -p "$plangap"
+write_plan "$plangap" 000 first "First plan"
+write_plan "$plangap" 002 second "Second plan"
+write_plan_index "$plangap" \
+  "| [000](./000-first/README.md) | First plan | proposed | 2026-01-01 | 0 of 2 phases |" \
+  "| [002](./002-second/README.md) | Second plan | proposed | 2026-01-01 | 0 of 2 phases |"
+check_plan "plan number gap only warns" 0 "number gap" "$plangap"
+
+# 19. A broken relative link warns but does not fail.
+broken="$WORK/plans-broken"
+mkdir -p "$broken"
+write_plan "$broken" 000 example "Example plan"
+printf '\n[missing](./missing.md)\n' >> "$broken/000-example/README.md"
+write_plan_index "$broken" "| [000](./000-example/README.md) | Example plan | proposed | 2026-01-01 | 0 of 2 phases |"
+check_plan "broken plan link only warns" 0 "broken relative link" "$broken"
+
+# 20. bootstrap creates a plan registry and contract that lint clean, and is idempotent.
+planboot="$WORK/planboot"
+mkdir -p "$planboot"
+if bash "$PLAN_BOOTSTRAP" "$planboot" > "$WORK/planboot-first.log" 2>&1; then
+  ok "plan bootstrap runs"
+else
+  bad "plan bootstrap runs"
+fi
+if [ -f "$planboot/docs/plans/README.md" ] && [ -f "$planboot/docs/plans/AGENTS.md" ]; then
+  ok "plan bootstrap creates the registry and contract"
+else
+  bad "plan bootstrap creates the registry and contract"
+fi
+check_plan "bootstrapped plan set lints clean" 0 "OK" "$planboot/docs/plans"
+if bash "$PLAN_BOOTSTRAP" "$planboot" > "$WORK/planboot-second.log" 2>&1 && grep -q 'already exists' "$WORK/planboot-second.log"; then
+  ok "plan bootstrap is idempotent"
+else
+  bad "plan bootstrap is idempotent"
+fi
+
+# 21. plan-list filters by status.
+worklist="$WORK/plans-list"
+mkdir -p "$worklist"
+write_plan "$worklist" 000 active "Active plan" active 1 2
+write_plan "$worklist" 001 proposed "Proposed plan" proposed 0 2
+write_plan "$worklist" 002 complete "Complete plan" complete 2 2
+write_plan_index "$worklist" \
+  "| [000](./000-active/README.md) | Active plan | active | 2026-01-01 | 1 of 2 phases |" \
+  "| [001](./001-proposed/README.md) | Proposed plan | proposed | 2026-01-01 | 0 of 2 phases |" \
+  "| [002](./002-complete/README.md) | Complete plan | complete | 2026-01-01 | 2 of 2 phases |"
+check_list "plan-list shows open plans" 0 "000-active" "$worklist"
+if bash "$PLAN_LIST" "$worklist" | grep -qF "002-complete"; then
+  bad "plan-list hides complete plans by default"
+else
+  ok "plan-list hides complete plans by default"
+fi
+check_list "plan-list filters by status" 0 "002-complete" "$worklist" --status=complete
+check_list "plan-list filters by text" 0 "001-proposed" "$worklist" --all --grep=proposed
 
 printf '\n%s passed, %s failed\n' "$PASS" "$FAIL"
 if [ "$FAIL" -gt 0 ]; then

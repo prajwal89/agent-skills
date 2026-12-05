@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: ShellCheck
-        run: shellcheck -x skills/architecture-decision-records/scripts/*.sh tests/run.sh
+        run: shellcheck -x skills/*/scripts/*.sh tests/run.sh
 
       - name: Tests
         run: bash tests/run.sh
