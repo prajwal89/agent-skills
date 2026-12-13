@@ -6,6 +6,20 @@ Updates are published to `main`, and each consuming project pins the commit it h
 `skills-lock.json`. Tags mark update-worthy points; they are for readers and release
 notes, because the CLI installs by commit rather than by tag.
 
+## Unreleased
+
+### Added
+
+- `audit-output` skill: puts every audit's artifacts in
+  `docs/audits/{audit_type}/{YYYY-MM-DD}/`, one folder per run with
+  unrestricted contents, including audit-type naming, run dating (with date
+  inference for old audits), producer-tool output-dir overrides, reorganizing
+  scattered audit folders with `git mv` and reference fixes, and a secrets
+  scan before committing audit evidence.
+- `scripts/audit-lint.sh`: dependency-free structural checks for an audits
+  tree (kebab-case type folders, `YYYY-MM-DD` run folders, stray `*-audit/`
+  siblings as warnings), with fixture tests.
+
 ## v1.1.0 - 2026-12-05
 
 Second release.

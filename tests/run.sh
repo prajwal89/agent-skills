@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fixture tests for the ADR and planning skills.
+# Fixture tests for the ADR, planning, and audit-output skills.
 #
 # Usage:
 #   bash tests/run.sh
@@ -13,6 +13,7 @@ BOOTSTRAP="$ROOT/skills/architecture-decision-records/scripts/bootstrap.sh"
 PLAN_LINT="$ROOT/skills/planning/scripts/plan-lint.sh"
 PLAN_LIST="$ROOT/skills/planning/scripts/plan-list.sh"
 PLAN_BOOTSTRAP="$ROOT/skills/planning/scripts/bootstrap.sh"
+AUDIT_LINT="$ROOT/skills/audit-output/scripts/audit-lint.sh"
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 
@@ -176,6 +177,30 @@ check_list() {
   dir=$4
   shift 4
   if out=$(bash "$PLAN_LIST" "$dir" "$@" 2>&1); then
+    code=0
+  else
+    code=$?
+  fi
+  if [ "$code" -ne "$want" ]; then
+    bad "$name (exit $code, wanted $want)"
+    printf '%s\n' "$out" | sed 's/^/     /'
+    return
+  fi
+  if [ -n "$needle" ] && ! printf '%s' "$out" | grep -qF "$needle"; then
+    bad "$name (output missing: $needle)"
+    printf '%s\n' "$out" | sed 's/^/     /'
+    return
+  fi
+  ok "$name"
+}
+
+# check_audit <name> <expected exit> <expected text> <audits dir>
+check_audit() {
+  name=$1
+  want=$2
+  needle=$3
+  dir=$4
+  if out=$(bash "$AUDIT_LINT" "$dir" 2>&1); then
     code=0
   else
     code=$?
@@ -395,6 +420,30 @@ else
 fi
 check_list "plan-list filters by status" 0 "002-complete" "$worklist" --status=complete
 check_list "plan-list filters by text" 0 "001-proposed" "$worklist" --all --grep=proposed
+
+# Audit-output fixtures.
+
+# 22. A valid audits tree passes.
+audits="$WORK/audits"
+mkdir -p "$audits/seo/2026-12-02" "$audits/security/2026-12-02"
+printf '# Audits\n' > "$audits/README.md"
+printf '# SEO audits\n' > "$audits/seo/README.md"
+printf 'report\n' > "$audits/seo/2026-12-02/REPORT.md"
+printf 'report\n' > "$audits/security/2026-12-02/REPORT.md"
+check_audit "valid audits tree passes" 0 "OK" "$audits"
+
+# 23. A non-date run folder fails.
+baddate="$WORK/audits-baddate"
+mkdir -p "$baddate/seo/run-1"
+printf '# Audits\n' > "$baddate/README.md"
+check_audit "non-date run folder fails" 1 "YYYY-MM-DD" "$baddate"
+
+# 24. A stray sibling audit folder warns but does not fail.
+strayroot="$WORK/stray"
+mkdir -p "$strayroot/docs/audits/seo/2026-12-02" "$strayroot/docs/code-audits/2026-11-14"
+printf '# Audits\n' > "$strayroot/docs/audits/README.md"
+printf 'report\n' > "$strayroot/docs/audits/seo/2026-12-02/REPORT.md"
+check_audit "stray audit folder warns" 0 "stray audit folder" "$strayroot/docs/audits"
 
 printf '\n%s passed, %s failed\n' "$PASS" "$FAIL"
 if [ "$FAIL" -gt 0 ]; then
