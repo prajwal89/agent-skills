@@ -1,6 +1,6 @@
 ---
 name: audit-output
-description: "Puts every audit's artifacts in docs/audits/{audit_type}/{YYYY-MM-DD}/ in any repository, one folder per run, with unrestricted contents. Use when running, saving, or delegating any audit (security, SEO, code, performance, accessibility, privacy, dependency, content, design, or any other kind), when asked where audit results should go or how to organize audit trails, or when reorganizing scattered audit folders, *-audit/ directories, or dated audit files into one structure. Covers choosing the audit_type, dating the run folder, overriding producer tools that default to their own output directory, moving old folders with git mv, fixing path references and relative links, and verifying the move."
+description: "Puts every audit's artifacts in a specialized type folder under docs/audits/{audit_type}/{YYYY-MM-DD}/ (for example ui/, security/, seo/, or code/), one folder per run, with unrestricted contents. Use when running, saving, or delegating any audit (UI, security, SEO, code, performance, accessibility, privacy, dependency, content, design, or any other kind), when asked where audit results should go or how to organize audit trails, or when reorganizing scattered audit folders, *-audit/ directories, or dated audit files into one structure. Covers choosing the specialized audit_type folder, dating the run folder, overriding producer tools that default to their own output directory, moving old folders with git mv, fixing path references and relative links, and verifying the move."
 ---
 
 # Audit output organization
@@ -17,16 +17,20 @@ The default docs root is `docs/`. If a project keeps documentation somewhere
 else, use `<docs-root>/audits/` consistently instead. If no docs folder
 exists yet, create `docs/audits/`.
 
-This skill is project-neutral. It assumes nothing about the stack, the
-hosting, or which audit types a given project runs. Project-specific type
-names belong in that project's `docs/audits/README.md`, not here.
+This skill is project-neutral about stack and hosting, but it does name
+preferred specialized type folders (`ui`, `security`, `seo`, `code`, and
+similar short names) so different audit kinds never pile into one generic
+folder or splinter into synonyms for the same kind. Project-specific extra
+type names belong in that project's `docs/audits/README.md`, not here.
 
 ## The convention
 
-- `{audit_type}` is a kebab-case noun phrase naming the kind of audit, for
-  example `security`, `seo`, `code`, `performance`, `accessibility`,
-  `privacy`, `dependencies`, `content`, or `design`. These are examples,
-  not a closed list.
+- `{audit_type}` is a short, specialized, kebab-case folder naming the kind
+  of audit. Prefer the established specialized folders `ui`, `security`,
+  `seo`, and `code` when they fit (see "Choosing the audit_type"). Other
+  kinds follow the same pattern, for example `performance`, `accessibility`,
+  `privacy`, `dependencies`, or `content`. Do not use a generic folder such
+  as `general` or `misc` for a kind that has a specialized folder.
 - `{YYYY-MM-DD}` is the date the audit ran (the day its artifacts were
   generated), in ISO format. State the data window the audit covers inside
   the report when it differs from the run date.
@@ -41,6 +45,26 @@ names belong in that project's `docs/audits/README.md`, not here.
   names when moving existing files.
 
 ## Choosing the audit_type
+
+Use a specialized folder for the kind of audit, not one catch-all folder.
+Prefer these exact folder names when they fit:
+
+- `ui/` for UI audits: visual design, layout, responsive behavior,
+  interface presentation, and design-guideline reviews, including
+  screenshots and before-and-after checks.
+- `security/` for security audits: vulnerability reviews, penetration
+  tests, and security configuration checks.
+- `seo/` for SEO audits: technical SEO, indexation, sitemaps, content
+  visibility, and AI-search (GEO) checks.
+- `code/` for code audits: code quality, architecture, implementation
+  reviews, and related static analysis.
+
+Use those exact names instead of inventing synonyms for the same kind, such
+as `design-audit/` or `frontend-audit/` for a UI audit, `security-audit/`
+for a security audit, or `seo-audit/` for an SEO audit. For a genuinely new
+kind with no specialized folder yet, pick a short singular kebab-case name
+in the same pattern (for example `performance`, `accessibility`, `privacy`,
+`dependencies`, or `content`) and record it in `docs/audits/README.md`.
 
 - Reuse an existing type folder under `docs/audits/` when the new audit is
   the same kind. Only invent a type for a genuinely new kind of audit.
@@ -66,7 +90,8 @@ When reorganizing old audits whose date is unclear, infer it in this order:
 ## Writing a new audit
 
 1. List `docs/audits/` and reuse the type folder if the kind already
-   exists.
+   exists. Prefer the specialized folders `ui`, `security`, `seo`, or
+   `code` when one fits, creating that folder if it does not exist yet.
 2. Create the run folder:
    `mkdir -p docs/audits/{audit_type}/$(date +%F)`
 3. Pass that folder as the explicit output directory to whatever produces
@@ -136,7 +161,10 @@ change this; updates overwrite such edits. Instead, override at call time:
 
 - Pass the run folder as the explicit output directory argument when
   invoking the tool or delegating to subagents (for example
-  `output_dir=docs/audits/{audit_type}/{YYYY-MM-DD}`).
+  `output_dir=docs/audits/ui/{YYYY-MM-DD}` for a UI audit,
+  `output_dir=docs/audits/security/{YYYY-MM-DD}` for a security audit,
+  `output_dir=docs/audits/seo/{YYYY-MM-DD}` for an SEO audit, or
+  `output_dir=docs/audits/code/{YYYY-MM-DD}` for a code audit).
 - Use the tool's output flag (`--out`, `--output-dir`, or equivalent) when
   it has one.
 - If a project has an always-loaded instructions file (`AGENTS.md`,
@@ -147,8 +175,10 @@ change this; updates overwrite such edits. Instead, override at call time:
 ## Reorganizing existing scattered audits
 
 Use this when a project already has audit folders or dated audit files
-spread across top-level folders such as `code-audits/`, `security-audit/`,
-`seo-audit/`, or loose dated files at the docs root.
+spread across top-level folders such as `ui-audit/`, `code-audits/`,
+`security-audit/`, `seo-audit/`, or loose dated files at the docs root.
+Map each one into its specialized folder (`ui/`, `code/`, `security/`,
+`seo/`, and so on) under the date rules above.
 
 1. **Inventory first.** List the docs tree and every path whose name
    suggests an audit (contains `audit`, or is a dated snapshot/report
@@ -201,5 +231,6 @@ spread across top-level folders such as `code-audits/`, `security-audit/`,
   with `npx skills update`.
 - Keep every path this skill needs inside its own directory, so the skills
   CLI installs it as one unit.
-- Keep the skill generic. When a project adopts specific audit types,
-  record them in that project's `docs/audits/README.md`, not here.
+- Keep the preferred specialized folder names (`ui`, `security`, `seo`,
+  `code`) in this skill. When a project adopts additional specific audit
+  types, record those in that project's `docs/audits/README.md`, not here.
