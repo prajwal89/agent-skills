@@ -425,24 +425,37 @@ check_list "plan-list filters by text" 0 "001-proposed" "$worklist" --all --grep
 
 # 22. A valid audits tree passes.
 audits="$WORK/audits"
-mkdir -p "$audits/seo/2026-12-02" "$audits/security/2026-12-02"
+mkdir -p "$audits/seo/2026-12-02_homepage-seo" "$audits/security/2026-12-02_auth-review"
 printf '# Audits\n' > "$audits/README.md"
 printf '# SEO audits\n' > "$audits/seo/README.md"
-printf 'report\n' > "$audits/seo/2026-12-02/REPORT.md"
-printf 'report\n' > "$audits/security/2026-12-02/REPORT.md"
+printf 'report\n' > "$audits/seo/2026-12-02_homepage-seo/REPORT.md"
+printf 'report\n' > "$audits/security/2026-12-02_auth-review/REPORT.md"
 check_audit "valid audits tree passes" 0 "OK" "$audits"
 
-# 23. A non-date run folder fails.
+# 23. A legacy date-only run folder warns but does not fail.
+legacy="$WORK/audits-legacy"
+mkdir -p "$legacy/seo/2026-12-02"
+printf '# Audits\n' > "$legacy/README.md"
+printf 'report\n' > "$legacy/seo/2026-12-02/REPORT.md"
+check_audit "legacy date-only run folder warns" 0 "legacy date-only" "$legacy"
+
+# 24. A run folder with a non-kebab-case audit name fails.
+badname="$WORK/audits-badname"
+mkdir -p "$badname/seo/2026-12-02_Bad_Name"
+printf '# Audits\n' > "$badname/README.md"
+check_audit "non-kebab-case audit name fails" 1 "YYYY-MM-DD_{audit-name}" "$badname"
+
+# 25. A non-date run folder fails.
 baddate="$WORK/audits-baddate"
 mkdir -p "$baddate/seo/run-1"
 printf '# Audits\n' > "$baddate/README.md"
 check_audit "non-date run folder fails" 1 "YYYY-MM-DD" "$baddate"
 
-# 24. A stray sibling audit folder warns but does not fail.
+# 26. A stray sibling audit folder warns but does not fail.
 strayroot="$WORK/stray"
-mkdir -p "$strayroot/docs/audits/seo/2026-12-02" "$strayroot/docs/code-audits/2026-11-14"
+mkdir -p "$strayroot/docs/audits/seo/2026-12-02_homepage-seo" "$strayroot/docs/code-audits/2026-11-14"
 printf '# Audits\n' > "$strayroot/docs/audits/README.md"
-printf 'report\n' > "$strayroot/docs/audits/seo/2026-12-02/REPORT.md"
+printf 'report\n' > "$strayroot/docs/audits/seo/2026-12-02_homepage-seo/REPORT.md"
 check_audit "stray audit folder warns" 0 "stray audit folder" "$strayroot/docs/audits"
 
 printf '\n%s passed, %s failed\n' "$PASS" "$FAIL"

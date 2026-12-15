@@ -1,6 +1,6 @@
 ---
 name: audit-output
-description: "Puts every audit's artifacts in a specialized type folder under docs/audits/{audit_type}/{YYYY-MM-DD}/ (for example ui/, security/, seo/, or code/), one folder per run, with unrestricted contents. Use when running, saving, or delegating any audit (UI, security, SEO, code, performance, accessibility, privacy, dependency, content, design, or any other kind), when asked where audit results should go or how to organize audit trails, or when reorganizing scattered audit folders, *-audit/ directories, or dated audit files into one structure. Covers choosing the specialized audit_type folder, dating the run folder, overriding producer tools that default to their own output directory, moving old folders with git mv, fixing path references and relative links, and verifying the move."
+description: "Puts every audit's artifacts in a specialized type folder under <docs-root>/audits/{audit_type}/{YYYY-MM-DD}_{audit-name}/ (for example ui/, security/, seo/, or code/, with a kebab-case audit name), one folder per run, with unrestricted contents. Use when running, saving, or delegating any audit (UI, security, SEO, code, performance, accessibility, privacy, dependency, content, design, or any other kind), when asked where audit results should go or how to organize audit trails, or when reorganizing scattered audit folders, *-audit/ directories, or dated audit files into one structure. Covers choosing the specialized audit_type folder, dating and naming the run folder, overriding producer tools that default to their own output directory, moving old folders with git mv, fixing path references and relative links, and verifying the move."
 ---
 
 # Audit output organization
@@ -10,8 +10,11 @@ audits accumulate: one folder per run, grouped by audit type, with anything
 the audit produces kept next to its conclusions.
 
 ```
-<docs-root>/audits/{audit_type}/{YYYY-MM-DD}/
+<docs-root>/audits/{audit_type}/{YYYY-MM-DD}_{audit-name}/
 ```
+
+For example, `docs/audits/ui/2026-12-14_blade-component-consistency/` or
+`docs/audits/code/2026-11-27_cloudflare-cache-hit-ratio/`.
 
 The default docs root is `docs/`. If a project keeps documentation somewhere
 else, use `<docs-root>/audits/` consistently instead. If no docs folder
@@ -34,8 +37,20 @@ type names belong in that project's `docs/audits/README.md`, not here.
 - `{YYYY-MM-DD}` is the date the audit ran (the day its artifacts were
   generated), in ISO format. State the data window the audit covers inside
   the report when it differs from the run date.
-- One folder per run. A second audit of the same type on the same day goes
-  in the same folder. Never create `run-2`, `v2`, or suffixed siblings.
+- `{audit-name}` is a short, kebab-case name for this specific audit (see
+  "Naming the audit" below), joined to the date by a single underscore.
+  Lowercase `a-z`, `0-9`, and single hyphens only: no leading or trailing
+  hyphen, no doubled hyphens, and no underscores inside the name (the
+  underscore after the date is the only one).
+- One folder per run. A second, different audit of the same type on the
+  same day gets its own folder with its own `{audit-name}`. Reusing the
+  same `{YYYY-MM-DD}_{audit-name}` folder is for continuing or resuming
+  that same audit, not for a new one. Never create `run-2`, `v2`, or other
+  numbered suffixed siblings; pick a distinct audit name instead.
+- Run folders created before the `_{audit-name}` suffix existed may keep
+  a date-only `{YYYY-MM-DD}` name. Those are legacy-valid historical
+  records: do not rename them just to match the new pattern. The lint
+  script warns about them; new runs must use the full pattern.
 - A run folder can contain anything the audit produces: the report,
   machine-readable findings, raw crawls and exports, screenshots, CSVs,
   scratch scripts, probe tools, and subagent outputs. There is no required
@@ -73,11 +88,27 @@ in the same pattern (for example `performance`, `accessibility`, `privacy`,
   `security` over `security-audits`.
 - Never put dates, run numbers, branch names, or host names in the type.
 - If torn between two existing types, pick the one whose previous runs you
-  would compare this audit against. Chronology lives in the date folder.
+  would compare this audit against. Chronology lives in the run folder's
+  date prefix.
 
-## Dating the run
+## Dating and naming the run
 
 Use the day the audit was performed: `date +%F` on Linux or macOS.
+
+### Naming the audit (`{audit-name}`)
+
+Pick the name before creating the folder. It names the subject or scope of
+this one audit, in kebab-case:
+
+- `blade-component-consistency`, `cloudflare-cache-hit-ratio`,
+  `homepage-seo`, `nsfw-catalog-deep-dive`.
+- Keep it short but specific enough that two audits of the same type on
+  the same day would never collide on the same name.
+- Describe the subject, not the mechanics: prefer
+  `2026-12-14_blade-component-consistency` over a name repeating the type
+  (`ui-audit`), the date, or the run (`run-1`, `final`, `v2`).
+- Convert spaces and capitals away: `Homepage SEO` becomes `homepage-seo`,
+  never `Homepage_SEO` or `homepage_seo`.
 
 When reorganizing old audits whose date is unclear, infer it in this order:
 
@@ -92,8 +123,10 @@ When reorganizing old audits whose date is unclear, infer it in this order:
 1. List `docs/audits/` and reuse the type folder if the kind already
    exists. Prefer the specialized folders `ui`, `security`, `seo`, or
    `code` when one fits, creating that folder if it does not exist yet.
-2. Create the run folder:
-   `mkdir -p docs/audits/{audit_type}/$(date +%F)`
+2. Pick the kebab-case `{audit-name}` for this audit (see "Naming the
+   audit"), then create the run folder:
+   `mkdir -p docs/audits/{audit_type}/$(date +%F)_{audit-name}`
+   For example: `mkdir -p docs/audits/seo/2026-12-15_homepage-seo`.
 3. Pass that folder as the explicit output directory to whatever produces
    the audit (see "Producer-tool defaults" below), then write all artifacts
    there.
@@ -113,11 +146,14 @@ Exit code points to structural problems, not to the quality of the audits:
 - `1`: at least one structural error.
 
 It checks that type folders are kebab-case, that run folders are
-`YYYY-MM-DD` dates, and warns about stray `*-audit/` folders beside the
-audits root, type folders with no runs, and a missing audits index. Run it
-after adding a run or reorganizing old folders. It assumes the
-`docs/audits/{audit_type}/{YYYY-MM-DD}/` layout; pass another audits root
-as the first argument for a different docs root.
+`YYYY-MM-DD_{audit-name}` with a kebab-case audit name, and warns about
+stray `*-audit/` folders beside the audits root, type folders with no
+runs, and a missing audits index. Legacy date-only `{YYYY-MM-DD}` run
+folders (created before the audit-name suffix) are accepted with a
+warning, not an error, so historical trees stay green. Run it after
+adding a run or reorganizing old folders. It assumes the
+`<docs-root>/audits/{audit_type}/{YYYY-MM-DD}_{audit-name}/` layout; pass
+another audits root as the first argument for a different docs root.
 
 ## Index files
 
@@ -126,10 +162,11 @@ Optional but recommended once a project has more than one run:
 - `docs/audits/README.md`: the convention in a few lines, plus a table of
   types, their run dates, and links to their indexes.
 - `docs/audits/{audit_type}/README.md`: a short table of that type's runs
-  with one-line headlines, linking into each date folder.
+  with one-line headlines, linking into each run folder
+  (`{YYYY-MM-DD}_{audit-name}/`).
 
-Indexes live at the type level, not inside date folders. A run's own report
-index (`README.md`, `REPORT.md`, or similar) lives inside its date folder.
+Indexes live at the type level, not inside run folders. A run's own report
+index (`README.md`, `REPORT.md`, or similar) lives inside its run folder.
 
 ## Point-in-time records
 
@@ -161,10 +198,12 @@ change this; updates overwrite such edits. Instead, override at call time:
 
 - Pass the run folder as the explicit output directory argument when
   invoking the tool or delegating to subagents (for example
-  `output_dir=docs/audits/ui/{YYYY-MM-DD}` for a UI audit,
-  `output_dir=docs/audits/security/{YYYY-MM-DD}` for a security audit,
-  `output_dir=docs/audits/seo/{YYYY-MM-DD}` for an SEO audit, or
-  `output_dir=docs/audits/code/{YYYY-MM-DD}` for a code audit).
+  `output_dir=docs/audits/ui/{YYYY-MM-DD}_{audit-name}` for a UI audit,
+  `output_dir=docs/audits/security/{YYYY-MM-DD}_{audit-name}` for a
+  security audit, `output_dir=docs/audits/seo/{YYYY-MM-DD}_{audit-name}`
+  for an SEO audit, or
+  `output_dir=docs/audits/code/{YYYY-MM-DD}_{audit-name}` for a code
+  audit, each with its own kebab-case audit name).
 - Use the tool's output flag (`--out`, `--output-dir`, or equivalent) when
   it has one.
 - If a project has an always-loaded instructions file (`AGENTS.md`,
@@ -178,7 +217,11 @@ Use this when a project already has audit folders or dated audit files
 spread across top-level folders such as `ui-audit/`, `code-audits/`,
 `security-audit/`, `seo-audit/`, or loose dated files at the docs root.
 Map each one into its specialized folder (`ui/`, `code/`, `security/`,
-`seo/`, and so on) under the date rules above.
+`seo/`, and so on) under the type, date, and audit-name rules above,
+giving each run its own `{YYYY-MM-DD}_{audit-name}` folder. Existing
+date-only `{YYYY-MM-DD}` folders already under `<docs-root>/audits/` are
+legacy-valid; leave them in place unless the reorganization explicitly
+renames them (and then fix every reference as below).
 
 1. **Inventory first.** List the docs tree and every path whose name
    suggests an audit (contains `audit`, or is a dated snapshot/report
@@ -190,7 +233,7 @@ Map each one into its specialized folder (`ui/`, `code/`, `security/`,
    outputs move). When classification is genuinely ambiguous, ask the
    owner and show the proposed mapping table.
 3. **Map before moving.** Write the old path to new path table using the
-   type and date rules above. Keep original file names.
+   type, date, and audit-name rules above. Keep original file names.
 4. **Move with history.** Create target directories, then `git mv` tracked
    files (batch by folder and verify after each batch); plain `mv` for
    untracked files. Remove folders left empty afterwards.

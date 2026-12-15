@@ -11,13 +11,15 @@ notes, because the CLI installs by commit rather than by tag.
 ### Added
 
 - `audit-output` skill: puts every audit's artifacts in
-  `docs/audits/{audit_type}/{YYYY-MM-DD}/`, one folder per run with
-  unrestricted contents, including audit-type naming, run dating (with date
-  inference for old audits), producer-tool output-dir overrides, reorganizing
-  scattered audit folders with `git mv` and reference fixes, and a secrets
-  scan before committing audit evidence.
+  `<docs-root>/audits/{audit_type}/{YYYY-MM-DD}_{audit-name}/` (kebab-case
+  audit name), one folder per run with unrestricted contents, including
+  audit-type naming, run dating and naming (with date inference for old
+  audits), producer-tool output-dir overrides, reorganizing scattered audit
+  folders with `git mv` and reference fixes, and a secrets scan before
+  committing audit evidence.
 - `scripts/audit-lint.sh`: dependency-free structural checks for an audits
-  tree (kebab-case type folders, `YYYY-MM-DD` run folders, stray `*-audit/`
+  tree (kebab-case type folders, `YYYY-MM-DD_{audit-name}` run folders with
+  legacy date-only folders warning instead of failing, stray `*-audit/`
   siblings as warnings), with fixture tests.
 
 ## v1.1.0 - 2026-12-05

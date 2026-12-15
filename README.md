@@ -8,7 +8,7 @@ bash checker, no runtime dependencies.
 
 | Skill | What it does |
 | --- | --- |
-| [`audit-output`](skills/audit-output/SKILL.md) | Puts every audit's artifacts in `docs/audits/{audit_type}/{YYYY-MM-DD}/`, one folder per run with unrestricted contents: naming types and dates, overriding producer-tool output defaults, reorganizing scattered audit folders, and linting the audits tree |
+| [`audit-output`](skills/audit-output/SKILL.md) | Puts every audit's artifacts in `<docs-root>/audits/{audit_type}/{YYYY-MM-DD}_{audit-name}/` (kebab-case audit name), one folder per run with unrestricted contents: naming types, dates, and audits, overriding producer-tool output defaults, reorganizing scattered audit folders, and linting the audits tree |
 | [`architecture-decision-records`](skills/architecture-decision-records/SKILL.md) | Creates, maintains, and audits Architecture Decision Records: numbering, status lifecycle, partial supersession, the index, cross-links to rules and plans, a consistency checker, and a bootstrap script |
 | [`planning`](skills/planning/SKILL.md) | Creates, maintains, executes, and audits skimmable implementation plans: numbering, YAML front matter, phase checkboxes with evidence, append-only history, the registry, external configuration capture, a consistency checker, a plan lister, and a bootstrap script |
 
@@ -42,10 +42,12 @@ run to resolve the same version.
 
 ## audit-output
 
-Every audit gets one predictable home: `docs/audits/{audit_type}/{YYYY-MM-DD}/`,
-one folder per run, grouped by audit type, with anything the audit produces
-kept next to its conclusions. The skill covers choosing and naming the audit
-type, dating the run, keeping finished audits point-in-time, scanning audit
+Every audit gets one predictable home:
+`<docs-root>/audits/{audit_type}/{YYYY-MM-DD}_{audit-name}/`, one folder per
+run, grouped by audit type, with anything the audit produces kept next to
+its conclusions. The `{audit-name}` is kebab-case. The skill covers choosing
+and naming the audit type, dating and naming the run, keeping finished
+audits point-in-time, scanning audit
 evidence for secrets before committing it, and reorganizing scattered
 `*-audit/` folders and loose dated audit files into the structure with
 `git mv` plus reference and link fixes.
@@ -60,7 +62,7 @@ It ships two files:
 ### Start an audit
 
 ```bash
-mkdir -p docs/audits/security/$(date +%F)
+mkdir -p docs/audits/security/$(date +%F)_auth-review
 ```
 
 Then pass that folder as the explicit output directory to whatever produces
@@ -79,19 +81,21 @@ Exit code points to structural problems, not to the quality of the audits:
 - `0`: no structural errors. Warnings may exist.
 - `1`: at least one structural error.
 
-It checks that type folders are kebab-case and run folders are `YYYY-MM-DD`
-dates, and warns about stray `*-audit/` folders beside the audits root, type
-folders with no runs, and a missing audits index. It assumes the
-`docs/audits/{audit_type}/{YYYY-MM-DD}/` layout; pass another audits root as
-the first argument for a different docs root.
+It checks that type folders are kebab-case and run folders are
+`YYYY-MM-DD_{audit-name}` with a kebab-case audit name (legacy date-only
+folders warn, not fail), and warns about stray `*-audit/` folders beside the
+audits root, type folders with no runs, and a missing audits index. It
+assumes the `<docs-root>/audits/{audit_type}/{YYYY-MM-DD}_{audit-name}/`
+layout; pass another audits root as the first argument for a different docs
+root.
 
 ### Use it while working
 
 The skill tells the agent to place every audit run under `docs/audits/` by
-type and date. Point your project at it once:
+type, date, and kebab-case audit name. Point your project at it once:
 
 ```markdown
-- All audits live under `docs/audits/{audit_type}/{YYYY-MM-DD}/` (see `docs/audits/README.md`). A run folder may contain any files the audit produces; do not create new top-level audit folders under `docs/`.
+- All audits live under `docs/audits/{audit_type}/{YYYY-MM-DD}_{audit-name}/`, where `{audit-name}` is kebab-case (see `docs/audits/README.md`). A run folder may contain any files the audit produces; do not create new top-level audit folders under `docs/`.
 ```
 
 ## architecture-decision-records
@@ -229,8 +233,9 @@ bootstrap behaviour in three cases. It does the same for plans: a valid set, a
 missing registry row, a status and a progress mismatch, an unlinked chapter, a
 `proposed` plan with a ticked phase, a number gap, a broken link, the plan
 bootstrap, and the `plan-list.sh` filters. It also covers audit-output: a
-valid audits tree, a non-date run folder failing, and a stray sibling audit
-folder warning. CI runs both commands on every push.
+valid audits tree, a legacy date-only run folder warning, a malformed audit
+name and a non-date run folder failing, and a stray sibling audit folder
+warning. CI runs both commands on every push.
 
 Each skill is self-contained. To add one, create `skills/<name>/SKILL.md` with
 `name` and `description` frontmatter, keep every path it needs inside that
